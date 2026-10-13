@@ -1,5 +1,7 @@
 # TELE 5360 – Internet Protocols and Architecture
 
+![Multi-AS BGP & MPLS L3VPN Lab](assets/banner.png)
+
 # Lab Series README
 
 ## Author: Jeevanandh Ravi
