@@ -1,103 +1,53 @@
-# TELE 5360 – Internet Protocols and Architecture
+# Service Provider Network: BGP/MPLS L3VPN Troubleshooting
 
 ![Multi-AS BGP & MPLS L3VPN Lab](assets/banner.png)
 
-# Lab Series README
+Four Cisco router labs that build and repair multi-protocol routing, ending in a **multi-AS MPLS L3VPN** (AS 100 provider core; AS 65001 and AS 65002 customers) where customer sites in separate VRFs could not reach each other. Each lab was diagnosed with `show` commands, fixed, and verified with ping and traceroute.
 
-## Author: Jeevanandh Ravi
-## Instructor: Prof. Rajiv Shridhar
-## Semester: Spring 2025
+## At a glance
 
-## Overview
-This README provides guidance for the set of lab reports submitted for TELE 5360, covering network configuration, troubleshooting, and protocol implementation. Each lab builds on foundational networking concepts, focusing on OSPF, BGP, MPLS VPNs, redistribution, and route filtering.
+| Lab | Scenario | Faults found and fixed | Verified |
+|---|---|---|---|
+| **4. MPLS L3VPN & BGP** | Customer VRFs cannot reach each other across the provider core | 3 (see below) | End-to-end VPN reachability; all BGP and OSPF sessions up and stable |
+| 3. OSPF / IS-IS / BGP | Loopbacks missing; OSPF–IS-IS redistribution broken | 2 | 100% of connectivity tests passed |
+| 2. OSPF / EIGRP | Multi-protocol reachability failures | 3 | Full connectivity between all routers |
+| 1. OSPF path control | R1 must reach R6 via a set path; R6 must be blocked from R1's loopback and the R1–R3 network | Design task | Intended path confirmed by traceroute; filtered prefixes unreachable |
 
-## Lab Summaries
-## LAB 1: Network Configuration
+## Headline: restoring a broken MPLS L3VPN (Lab 4)
 
-## Objective:
--Configure an OSPF-based topology (R1–R6).
--Ensure R1 can reach R6 via a specific path.
--Block R6 from accessing R1’s loopback and the R1–R3 network.
+| Fault | Effect | Fix |
+|---|---|---|
+| PE–CE eBGP neighbor missing from the VRF on R3 | Customer routes never entered the VPN | Added the neighbor under the VRF address family |
+| Route-map on R1 tagging routes with the `no-advertise` community | VPN routes were not carried over MP-BGP | Removed the route-map |
+| Core OSPF adjacencies down | No LDP label distribution across the core | Restored the OSPF adjacencies so LDP could build labels |
 
-## Key Steps:
-OSPF area assignments and interface configuration.
-OSPF cost manipulation to enforce path selection.
-Use of prefix lists and distribute-lists to filter routes.
-Verification with ping and traceroute commands.
+**Result:** end-to-end VPN connectivity between customer sites, with every BGP and OSPF session established and stable.
 
-## Results:
-R1 successfully reaches R6 through the intended path.
-R6 is unable to access R1’s loopback or the R1–R3 subnet.
-OSPF summarization and filtering optimize routing tables.
+## Other faults fixed
 
-## LAB 2: Network Troubleshooting
+- **Lab 2:** OSPF area mismatch and stub misconfiguration on R4 (broke OSPF–EIGRP redistribution); OSPF blocked on R2 (no adjacency); wrong interface bandwidth inflating EIGRP metrics.
+- **Lab 3:** loopbacks advertised in the wrong OSPF areas; OSPF–IS-IS redistribution configured with appropriate metrics.
+- **Lab 1:** OSPF cost tuning for path selection; prefix lists and distribute-lists for route filtering; OSPF summarization.
 
-## Objective:
-Diagnose and resolve multi-protocol connectivity issues (OSPF, EIGRP).
+## Troubleshooting method
 
-## Key Issues & Fixes:
-OSPF–EIGRP Redistribution:
-Resolved area mismatch and stub configuration on R4.
-OSPF Adjacency:
-Addressed OSPF protocol blocking on R2.
-EIGRP Metric Issues:
-Adjusted interface bandwidth to correct high EIGRP metrics.
-General Reachability:
-Ensured all routers can reach each other’s loopbacks and interfaces.
+1. Check adjacencies and sessions first: `show ip ospf neighbor`, `show bgp`.
+2. Compare routing tables against the intended design: `show ip route`, per-VRF tables.
+3. Look for the usual causes: area mismatches, missing network statements, and route filters or communities.
+4. Fix one change at a time, then re-verify with ping and traceroute.
 
-## Results:
-All routers achieve full connectivity.
-Proper redistribution and metric tuning ensure optimal routing.
+## Skills
 
-## LAB 3: Network Troubleshooting (Advanced)
+BGP / eBGP, MP-BGP, MPLS, LDP, VRF, route-maps and BGP communities, OSPF (areas, stub, cost, summarization), EIGRP, IS-IS, route redistribution, prefix lists and distribute-lists, Cisco IOS.
 
-## Objective:
-Further troubleshooting with OSPF, ISIS, and BGP.
+## Files
 
-## Key Issues & Fixes:
-OSPF Loopback Advertisement:
-Ensured loopbacks are advertised in correct areas.
-OSPF–ISIS Redistribution:
-Configured redistribution with appropriate metrics.
-Connectivity Verification:
-Used ping to confirm reachability across all routers and interfaces.
+| File | Contents |
+|---|---|
+| `LAB_1.pdf` | OSPF path control and route filtering |
+| `LAB_2.pdf` | OSPF–EIGRP troubleshooting |
+| `LAB_3.pdf` | OSPF–IS-IS redistribution and BGP troubleshooting |
+| `Lab_4.pdf` | MPLS L3VPN and BGP fault recovery |
 
-## Results:
-100% success rate in connectivity tests.
-All protocol redistributions function as intended.
-
-## LAB 4: Network Configuration (MPLS VPN & BGP)
-
-## Objective:
-Configure MPLS VPNs and troubleshoot BGP/OSPF issues.
-
-## Key Issues & Fixes:
-BGP Neighbor Configuration:
-Added missing BGP neighbor in VRF on R3.
-Route-Map Filtering:
-Removed a route-map injecting a “no-advertise” community on R1.
-OSPF Adjacency for MPLS:
-Restored OSPF adjacencies among core routers to enable label distribution.
-
-## Results:
-Successful end-to-end VPN connectivity.
-All BGP and OSPF sessions established and stable.
-
-## How to Use These Labs
-## Review the Topology:
-Each lab assumes a multi-router topology with specific interface and area assignments.
-Refer to the configuration snippets for interface IPs and OSPF/BGP/ISIS area numbers.
-Apply Configurations Sequentially:
--Start with basic OSPF setup (Lab 1).
--Progress to redistribution and troubleshooting (Labs 2 & 3).
--Implement MPLS VPN and advanced BGP (Lab 4).
-
-## Verify Connectivity:
-Use ping and traceroute to confirm reachability.
-Check routing tables and protocol adjacencies after each major change.
-
-## Troubleshooting Tips:
-Always check for area mismatches, missing network statements, and protocol filters.
-Use show commands (show ip route, show ip ospf neighbor, show bgp, etc.) for diagnostics.
-
-
+---
+*Completed for TELE 5360, Internet Protocols and Architecture, Northeastern University (Spring 2025).*
